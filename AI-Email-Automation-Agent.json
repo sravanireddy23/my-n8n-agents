@@ -1,0 +1,201 @@
+{
+  "name": "Hourly Urgent Email Digest to Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "a9128e4c-8d17-4e93-a5cc-a85e9691e285",
+      "name": "Every 1 Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        256,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "simple": false,
+        "filters": {
+          "readStatus": "unread",
+          "receivedAfter": "={{ $now.minus({ hours: 1 }).toISO() }}"
+        },
+        "options": {
+          "downloadAttachments": false
+        }
+      },
+      "id": "83903c93-2514-4774-9a5e-855c86ce825d",
+      "name": "Fetch Unread Emails",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        304
+      ],
+      "webhookId": "cc91090a-38ae-4c11-b871-19c8be980c4c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtCuXt3cs2iPuvKL",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "266f1b52-44af-4f2c-8334-b1c86b1dd9db",
+      "name": "Combine Emails",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        704,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "sravanigavinolla@gmail.com",
+        "subject": "📧 Your Hourly Email Digest",
+        "emailType": "text",
+        "message": "={{ $('Summarize with google gemini').item.json.output }}",
+        "options": {}
+      },
+      "id": "95d89e67-ff98-420f-908d-01c1e5c33434",
+      "name": "Send Digest to Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        304
+      ],
+      "webhookId": "8a59695a-d564-42c7-9866-1af0b1b00b62",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "LtCuXt3cs2iPuvKL",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "2d075f6d-815b-45b4-bc22-f39796712a17",
+      "name": "Google Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        528
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "NOYGBP2zvhF6Ugrs",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json.data) }}",
+        "options": {
+          "systemMessage": "You are an email digest assistant. I will give you a list of emails. Your job is to summarize them clearly.\n\nFor each email, write:\n- Sender name\n- Subject\n- One sentence summary of what the email is about\n\nRules:\n- Put URGENT or time-sensitive emails at the very top\n- Skip newsletters and promotional emails\n- End with a single line: \"Total: X new emails\"\n- Keep the whole response under 300 words\n- Use plain text only, no markdown, no bullet symbols, no asterisks\n- Be direct and professional"
+        }
+      },
+      "id": "3d89e4e5-bb2c-4de8-9e88-393bca211d51",
+      "name": "Summarize with google gemini",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        928,
+        304
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every 1 Hour": {
+      "main": [
+        [
+          {
+            "node": "Fetch Unread Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Unread Emails": {
+      "main": [
+        [
+          {
+            "node": "Combine Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Emails": {
+      "main": [
+        [
+          {
+            "node": "Summarize with google gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarize with google gemini",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize with google gemini": {
+      "main": [
+        [
+          {
+            "node": "Send Digest to Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "4afd5ea0-9658-44a2-86a7-2788f1d84964",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3184e4cd9c64c8ecd2bfb04e85c874462fe802cb1996beaddfe813c3962bc337"
+  },
+  "id": "VjiWOQmy1CFrZoeE",
+  "tags": []
+}
